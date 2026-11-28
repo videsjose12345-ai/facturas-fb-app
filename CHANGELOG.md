@@ -1,6 +1,18 @@
 # FACTURAS FB — Changelog
 
-## 3.2.8 · Historial: semana de vencimiento (actual) — 28/11/2026
+## 3.2.9 · Gestión de Pagos: N° de recibo obligatorio (actual) — 28/11/2026
+
+- Campo nuevo **N° de recibo** en *Datos del pago*, **obligatorio con cualquier método** (cheque, transferencia o efectivo).
+  - Sin el N° de recibo no deja confirmar el pago ("Indica el N° de recibo."). También lo revisa el Apps Script.
+  - Sale en la confirmación del pago y Enter pasa por él (número → N° de recibo → comentarios).
+- **Dónde se guarda** (Apps Script 3.2.5):
+  - **DATOS FB, columna AB "N° RECIBO"** (nueva), en cada factura y NC del pago. Si AB1 está vacía, el script le pone el encabezado; si tiene otro texto, no guarda el pago y avisa.
+  - **PAGOS, columna L "N° RECIBO"** (nueva) en la fila del pago.
+  - Las demás columnas de DATOS FB no cambian; las de ARRAYFORMULA siguen sin tocarse.
+- El 👁 de Historial muestra también el N° RECIBO.
+- Archivos: `js/pagos.js`, `js/util.js`, `css/app.css`, `apps-script/Code.gs` (3.2.5) y `sw.js` (`ffb-v3.2.9`).
+
+## 3.2.8 · Historial: semana de vencimiento — 28/11/2026
 
 - Columna nueva **Semana venc.** en Historial, a la par de Vencimiento.
   - Muestra lo que dice la columna **SEMANA VENCE** de DATOS FB (fórmula de la hoja; la app solo la lee, no escribe nada).
