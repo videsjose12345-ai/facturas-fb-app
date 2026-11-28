@@ -1,6 +1,15 @@
 # FACTURAS FB — Changelog
 
-## 3.2.7 · Gestión de Pagos: "Fecha de entrega" también en PAGOS (actual) — 20/11/2026
+## 3.2.8 · Historial: semana de vencimiento (actual) — 28/11/2026
+
+- Columna nueva **Semana venc.** en Historial, a la par de Vencimiento.
+  - Muestra lo que dice la columna **SEMANA VENCE** de DATOS FB (fórmula de la hoja; la app solo la lee, no escribe nada).
+  - Se puede ordenar con clic en el título, como las demás.
+  - En pantallas medianas pasa debajo de la fecha de vencimiento ("Semana 2"); en celular sale como un dato más de la tarjeta.
+- Sin cambios en el Apps Script: la lectura ya traía esa columna.
+- Archivos: `js/util.js`, `js/historial.js`, `css/app.css` y `sw.js` (`ffb-v3.2.8`).
+
+## 3.2.7 · Gestión de Pagos: "Fecha de entrega" también en PAGOS — 20/11/2026
 
 - El campo de la fecha en **Datos del pago** ahora se llama **Fecha de entrega** con cualquier método de pago.
   - Antes decía "Fecha del cheque", "Fecha de transferencia" o "Fecha del pago".
