@@ -12,7 +12,8 @@
  *
  * Reglas (las mismas de la app original de Next.js):
  *  - DATOS FB: solo se escriben las 16 columnas escribibles
- *    (A–E, G–K, O, Q, R–T, AA). Las 11 columnas con ARRAYFORMULA
+ *    (A–E, G–K, O, Q, R–T, AA) y, desde 3.2.5, AB (N° RECIBO, al pagar).
+ *    Las 11 columnas con ARRAYFORMULA
  *    (F, L, M, N, P, U, V, W, X, Y, Z) NUNCA se tocan.
  *  - No se elimina ninguna fila. Solo se agregan filas o se actualizan.
  *  - PROVEEDORES: solo lectura.
@@ -22,7 +23,7 @@
  *
  */
 
-var VERSION = '3.2.4';
+var VERSION = '3.2.5';
 
 var TAB = {
   datos: 'DATOS FB',
@@ -46,13 +47,17 @@ var COL = {
   COD_PROV: 0, RAZON_SOCIAL: 1, NOMBRE_COMERCIAL: 2, CREDITO: 3, FECHA_EMISION: 4,
   CCF: 6, MONTO: 7, ABONO: 8, NOTA_CREDITO: 9, DESCUENTO_PCT: 10, TOTAL: 12,
   SALDO: 13, FECHA_PROGRAMACION: 14, ESTADO: 16, COMENTARIOS: 17, CHEQUE: 18,
-  FECHA_ENTREGA: 19, VENCIMIENTO: 21, BANCO: 26
+  FECHA_ENTREGA: 19, VENCIMIENTO: 21, BANCO: 26, RECIBO: 27
 };
+
+/** 3.2.5: columnas que se leen de DATOS FB (A → AB). AB = N° RECIBO. */
+var NCOLS = 28;
+var ENCAB_RECIBO = 'N° RECIBO';
 
 var PAGOS_COLUMNS = [
   'ID PAGO', 'FECHA', 'PROVEEDOR', 'CODIGO PROVEEDOR', 'METODO DE PAGO', 'BANCO',
   'N° CHEQUE / REFERENCIA', 'CANTIDAD DE FACTURAS', 'MONTO TOTAL PAGADO',
-  'COMENTARIOS', 'DETALLE FACTURAS'
+  'COMENTARIOS', 'DETALLE FACTURAS', 'N° RECIBO'
 ];
 
 var METODOS_PAGO = ['CHEQUE', 'TRANSFERENCIA', 'EFECTIVO'];
@@ -186,10 +191,10 @@ function hoja_(nombre) {
   return h;
 }
 
-/** Fila de 27 celdas de texto (A → AA). */
+/** Fila de 28 celdas de texto (A → AB; desde 3.2.5 incluye AB = N° RECIBO). */
 function pad27_(fila) {
   var r = [];
-  for (var i = 0; i < 27; i++) r.push(String(fila && fila[i] != null ? fila[i] : ''));
+  for (var i = 0; i < NCOLS; i++) r.push(String(fila && fila[i] != null ? fila[i] : ''));
   return r;
 }
 
@@ -198,7 +203,7 @@ function todasLasFacturas_() {
   var h = hoja_(TAB.datos);
   var ultima = h.getLastRow();
   if (ultima < 2) return [];
-  var valores = h.getRange(2, 1, ultima - 1, 27).getDisplayValues();
+  var valores = h.getRange(2, 1, ultima - 1, Math.min(NCOLS, h.getMaxColumns())).getDisplayValues();
   var r = [];
   for (var i = 0; i < valores.length; i++) {
     var v = pad27_(valores[i]);
@@ -225,7 +230,8 @@ function facturasCols_(n) {
 }
 
 function leerFila_(fila) {
-  var v = hoja_(TAB.datos).getRange(fila, 1, 1, 27).getDisplayValues()[0];
+  var h = hoja_(TAB.datos);
+  var v = h.getRange(fila, 1, 1, Math.min(NCOLS, h.getMaxColumns())).getDisplayValues()[0];
   return { fila: fila, valores: pad27_(v) };
 }
 
@@ -603,6 +609,8 @@ function registrarPago_(p) {
   var banco = texto_(p.banco, 'Banco'), referencia = referencia_(p.referencia, 'Referencia');
   if (!esEfectivo && !banco) return { ok: false, error: 'Indica el banco.' };
   if (!esEfectivo && !referencia) return { ok: false, error: p.metodoPago === 'CHEQUE' ? 'Indica el número de cheque.' : 'Indica el número de referencia.' };
+  var recibo = referencia_(p.recibo, 'N° de recibo');   // 3.2.5: obligatorio con cualquier método
+  if (!recibo) return { ok: false, error: 'Indica el N° de recibo.' };
   texto_(p.comentarios, 'Comentarios');
 
   // Releer cada fila (fuente de verdad) y validar estado.
@@ -649,17 +657,21 @@ function registrarPago_(p) {
     return comentarioPago ? (actual ? actual + ' | ' + comentarioPago : comentarioPago) : actual;
   };
 
-  // Solo ESTATUS (Q), COMENTARIOS (R), N° CHEQUE (S) y FECHA ENTREGA (T).
+  // Solo ESTATUS (Q), COMENTARIOS (R), N° CHEQUE (S), FECHA ENTREGA (T) y, desde 3.2.5, N° RECIBO (AB).
   var h = hoja_(TAB.datos);
+  var errRecibo = columnaRecibo_(h);
+  if (errRecibo) return { ok: false, error: errRecibo };
   itemsF.forEach(function (it) {
     var a = actuales[it.fila];
     h.getRange(it.fila, 17).setValue(ESTATUS.PAGADA);
     h.getRange(it.fila, 18, 1, 3).setValues([[combinar(a.valores[COL.COMENTARIOS].trim()), esEfectivo ? referencia_(a.valores[COL.CHEQUE], 'N° de cheque') : referencia, fechaPago]]);
+    h.getRange(it.fila, COL.RECIBO + 1).setValue(recibo);
   });
   itemsN.forEach(function (it) {
     var a = actuales[it.fila];
     h.getRange(it.fila, 17).setValue(ESTATUS.APLICADA);
     h.getRange(it.fila, 18, 1, 3).setValues([[combinar(a.valores[COL.COMENTARIOS].trim()), referencia_(a.valores[COL.CHEQUE], 'N° de cheque'), fechaPago]]);
+    h.getRange(it.fila, COL.RECIBO + 1).setValue(recibo);
   });
 
   // Una fila en PAGOS por la operación completa.
@@ -679,7 +691,8 @@ function registrarPago_(p) {
     p.facturas.length,
     totalNeto,
     comentarioPago,
-    serializarDetalle_(detalle)
+    serializarDetalle_(detalle),
+    recibo                                                           // 3.2.5: N° RECIBO (columna L de PAGOS)
   ]);
   SpreadsheetApp.flush();
 
@@ -699,8 +712,26 @@ function hojaPagos_() {
     h = libro.insertSheet(TAB.pagos);
     h.getRange(1, 1, 1, PAGOS_COLUMNS.length).setValues([PAGOS_COLUMNS]).setFontWeight('bold');
     h.setFrozenRows(1);
+  } else {
+    // 3.2.5: columna L "N° RECIBO" en una pestaña PAGOS que ya existía (solo si está vacía)
+    var nc = PAGOS_COLUMNS.length;
+    if (h.getMaxColumns() < nc) h.insertColumnsAfter(h.getMaxColumns(), nc - h.getMaxColumns());
+    if (String(h.getRange(1, nc).getValue()).trim() === '') h.getRange(1, nc).setValue(PAGOS_COLUMNS[nc - 1]).setFontWeight('bold');
   }
   return h;
+}
+
+/**
+ * 3.2.5: deja lista la columna AB "N° RECIBO" de DATOS FB. Si la hoja no tiene la columna AB la agrega al final,
+ * y si AB1 está vacía le pone el encabezado. Si AB1 ya tiene otro texto, no escribe nada y devuelve el error.
+ */
+function columnaRecibo_(h) {
+  var c = COL.RECIBO + 1;
+  if (h.getMaxColumns() < c) h.insertColumnsAfter(h.getMaxColumns(), c - h.getMaxColumns());
+  var enc = String(h.getRange(1, c).getDisplayValue()).trim();
+  if (enc === '') { h.getRange(1, c).setValue(ENCAB_RECIBO); return ''; }
+  if (enc.toUpperCase().replace(/\s+/g, ' ') !== ENCAB_RECIBO) return 'La columna AB de DATOS FB tiene el encabezado "' + enc + '" y no "' + ENCAB_RECIBO + '". No se guardó el pago: revisa la hoja.';
+  return '';
 }
 
 // ───────────────────────────── Prueba manual ─────────────────────────────
