@@ -112,20 +112,21 @@ export function montarPagos(raiz) {
           ${campo({ id: 'pg-fecha', label: 'Fecha de entrega', req: true, control: `<input class="inp" id="pg-fecha" type="date" value="${hoyIso()}">` })}
           ${campo({ id: 'pg-banco', label: 'Banco', req: true, clase: 'no-efectivo', control: '<input class="inp" id="pg-banco">' })}
           ${campo({ id: 'pg-ref', label: 'Número de cheque', req: true, clase: 'no-efectivo', control: '<input class="inp" id="pg-ref">' })}
-          ${campo({ id: 'pg-com', label: 'Comentarios del pago', clase: 'span-all', control: '<input class="inp" id="pg-com" maxlength="400" placeholder="Se agregará a todas las facturas seleccionadas">' })}
+          ${campo({ id: 'pg-recibo', label: 'N° de recibo', req: true, control: '<input class="inp" id="pg-recibo" maxlength="60" autocomplete="off">' })}
+          ${campo({ id: 'pg-com', label: 'Comentarios del pago', clase: 'span3', control: '<input class="inp" id="pg-com" maxlength="400" placeholder="Se agregará a todas las facturas seleccionadas">' })}
         </div>
         <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;margin-top:16px"><button type="button" class="btn lg" data-revisar>Revisar y confirmar pago</button><span class="nota">Enter avanza · Ctrl+Enter revisa</span></div>
       </section>`;
 
-    const d = datosPrevios || { metodo: metodo.v, fecha: hoyIso(), banco: '', ref: '', com: '' };
+    const d = datosPrevios || { metodo: metodo.v, fecha: hoyIso(), banco: '', ref: '', recibo: '', com: '' };
     $('#pg-metodo', cont).value = d.metodo; $('#pg-fecha', cont).value = d.fecha;
-    $('#pg-banco', cont).value = d.banco; $('#pg-ref', cont).value = d.ref; $('#pg-com', cont).value = d.com;
+    $('#pg-banco', cont).value = d.banco; $('#pg-ref', cont).value = d.ref; $('#pg-recibo', cont).value = d.recibo || ''; $('#pg-com', cont).value = d.com;
     ajustarMetodo(); pintarResumen();
   }
 
   function leerDatos() {
     const c = $('[data-prov]', raiz);
-    return { metodo: $('#pg-metodo', c).value, fecha: $('#pg-fecha', c).value, banco: $('#pg-banco', c).value, ref: $('#pg-ref', c).value, com: $('#pg-com', c).value };
+    return { metodo: $('#pg-metodo', c).value, fecha: $('#pg-fecha', c).value, banco: $('#pg-banco', c).value, ref: $('#pg-ref', c).value, recibo: $('#pg-recibo', c).value, com: $('#pg-com', c).value };
   }
   function ajustarMetodo() {
     const c = $('[data-prov]', raiz), m = $('#pg-metodo', c).value;
@@ -163,9 +164,9 @@ export function montarPagos(raiz) {
     if (e.target.matches('[data-monto]')) { const k = e.target.dataset.monto; if (sel[k]) sel[k].monto = e.target.value; pintarResumen(); }
   });
   prov.addEventListener('click', (e) => { if (e.target.closest('[data-revisar]')) revisar(); });
-  // Enter avanza: montos → método → fecha → banco → número → comentarios → "Revisar y confirmar pago".
+  // Enter avanza: montos → método → fecha → banco → número → N° de recibo → comentarios → "Revisar y confirmar pago".
   // En el botón, Enter abre la confirmación y otro Enter (en "Confirmar pago") guarda. Ctrl+Enter revisa desde cualquier campo.
-  const CADENA = '[data-monto], #pg-metodo, #pg-fecha, #pg-banco, #pg-ref, #pg-com';
+  const CADENA = '[data-monto], #pg-metodo, #pg-fecha, #pg-banco, #pg-ref, #pg-recibo, #pg-com';
   prov.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter') return;
     const t = e.target;
@@ -192,6 +193,7 @@ export function montarPagos(raiz) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d.fecha)) return alertaError('Ingresa la fecha de entrega.');
     if (d.metodo !== 'EFECTIVO' && !d.banco.trim()) return alertaError('Indica el banco.');
     if (d.metodo !== 'EFECTIVO' && !d.ref.trim()) return alertaError(d.metodo === 'CHEQUE' ? 'Indica el número de cheque.' : 'Indica el número de referencia.');
+    if (!d.recibo.trim()) { $('#pg-recibo', raiz)?.focus(); return alertaError('Indica el N° de recibo.'); }   // 3.2.9: obligatorio siempre
 
     const una = lista[0].valores;
     const filas = [
@@ -201,6 +203,7 @@ export function montarPagos(raiz) {
       ['Método de pago', ETIQUETA_METODO[d.metodo]],
       ...(d.metodo === 'EFECTIVO' ? [] : [['Banco', d.banco], [d.metodo === 'CHEQUE' ? 'Número de cheque' : 'Número de referencia', d.ref]]),
       ['Fecha de entrega', isoDateToSheetDate(d.fecha)],
+      ['N° de recibo', d.recibo.trim()],
       ['Comentarios', d.com || '—'],
     ];
     const m = modal(`
@@ -216,12 +219,12 @@ export function montarPagos(raiz) {
       try {
         const r = await llamar('registrarPago', { datos: {
           metodoPago: d.metodo, fechaPago: d.fecha,
-          banco: d.metodo === 'EFECTIVO' ? '' : d.banco, referencia: d.metodo === 'EFECTIVO' ? '' : d.ref, comentarios: d.com,
+          banco: d.metodo === 'EFECTIVO' ? '' : d.banco, referencia: d.metodo === 'EFECTIVO' ? '' : d.ref, recibo: d.recibo.trim(), comentarios: d.com,
           facturas: lista.map((f) => ({ fila: f.fila, ccf: f.valores[COL.CCF].trim(), montoAPagar: Number(sel[f.fila].monto), esNotaCredito: esNotaCredito(f) })),
         } });
         if (Array.isArray(r.pagos)) S.pagos = r.pagos;
         sel = {};
-        const c = $('[data-prov]', raiz); $('#pg-com', c).value = ''; $('#pg-ref', c).value = '';
+        const c = $('[data-prov]', raiz); $('#pg-com', c).value = ''; $('#pg-ref', c).value = ''; $('#pg-recibo', c).value = '';
         actualizarFilas(r.facturas);
         guardando = false; m.cerrar();
         toast(`Pago registrado — ${r.facturas.length} documento(s) · ${dinero(r.montoTotal)}${segundos(r)}`);
