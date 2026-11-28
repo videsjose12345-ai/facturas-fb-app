@@ -24,7 +24,7 @@ Escribe en la misma hoja de siempre: **DATOS FB**, **PAGOS** y **PROVEEDORES** (
 ## Estado
 
 - **En la hoja real** (`SHEET_ID` = PROGRAMACION DE FACTURAS CXP) desde el 17/11/2026. La copia de prueba quedó aparte, con filas PRUEBA.
-- Versión de la app: 3.2.8 (semana de vencimiento en Historial, menú lateral, Registro en una pantalla, NC aplicada al documento, tablas sin barra horizontal, medición de tiempos). El Apps Script está en 3.2.4 (guardado más rápido, medición de tiempos y FECHA de PAGOS = fecha de entrega).
+- Versión de la app: 3.2.9 (N° de recibo obligatorio en Gestión de Pagos, semana de vencimiento en Historial, menú lateral, Registro en una pantalla, NC aplicada al documento, tablas sin barra horizontal, medición de tiempos). El Apps Script está en 3.2.5 (guardado más rápido, medición de tiempos, FECHA de PAGOS = fecha de entrega y N° de recibo en DATOS FB columna AB y PAGOS columna L).
 
 ## Instalación (ya hecha)
 
