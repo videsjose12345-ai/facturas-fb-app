@@ -18,6 +18,7 @@ const COLUMNAS = [
   { e: 'Saldo', col: COL.SALDO, tipo: 'numero' },
   { e: 'Crédito', col: COL.CREDITO, tipo: 'numero', cls: 'c-cred' },
   { e: 'Vencimiento', col: COL.VENCIMIENTO, tipo: 'fecha' },
+  { e: 'Semana venc.', col: COL.SEMANA_VENCE, tipo: 'numero', cls: 'c-sven' },   // 3.2.8: SEMANA VENCE de la hoja (solo lectura)
   { e: 'Estado', col: COL.ESTADO, tipo: 'texto' },
 ];
 
@@ -112,7 +113,8 @@ export function montarHistorial(raiz) {
           <td data-l="Total" class="der nw num c-total">${esc(x[COL.TOTAL])}</td>
           <td data-l="Saldo" class="der nw num">${esc(x[COL.SALDO])}<span class="sub-c sub-total">Total ${esc(x[COL.TOTAL])}</span></td>
           <td data-l="Crédito" class="der nw num c-cred">${esc(x[COL.CREDITO])}</td>
-          <td data-l="Vencimiento" class="nw num">${esc(x[COL.VENCIMIENTO])}${String(x[COL.CREDITO]).trim() ? `<span class="sub-c sub-cred">${esc(x[COL.CREDITO])} días</span>` : ''}</td>
+          <td data-l="Vencimiento" class="nw num">${esc(x[COL.VENCIMIENTO])}${String(x[COL.SEMANA_VENCE]).trim() ? `<span class="sub-c sub-sven">Semana ${esc(x[COL.SEMANA_VENCE])}</span>` : ''}${String(x[COL.CREDITO]).trim() ? `<span class="sub-c sub-cred">${esc(x[COL.CREDITO])} días</span>` : ''}</td>
+          <td data-l="Semana venc." class="nw num c-sven" style="text-align:center">${esc(x[COL.SEMANA_VENCE]) || '<span class="tenue">—</span>'}</td>
           <td data-l="Estado">${badgeEstado(x[COL.ESTADO])}</td>
           <td data-l=""><div class="acc"><button type="button" data-ver="${f.fila}" title="Ver toda la información">👁</button><button type="button" data-editar="${f.fila}" title="${nc ? 'Editar nota de crédito (número y días)' : 'Editar factura'}">✏️</button></div></td>
         </tr>`;
