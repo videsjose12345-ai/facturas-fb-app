@@ -124,6 +124,8 @@ main.angosto { max-width: 800px; }
 .g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .span2 { grid-column: span 2; }
 .span-all { grid-column: 1 / -1; }
+.span3 { grid-column: span 3; }   /* 3.2.9: Comentarios del pago a la par de N° de recibo */
+@media (max-width: 1100px) { .span3 { grid-column: span 1; } }
 @media (max-width: 1100px) { .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 900px) { .g3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .g2, .g3, .g4.form { grid-template-columns: minmax(0, 1fr); } .span2 { grid-column: auto; } }
