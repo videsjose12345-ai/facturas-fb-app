@@ -23,7 +23,7 @@
  *
  */
 
-var VERSION = '3.2.5';
+var VERSION = '3.2.6';
 
 var TAB = {
   datos: 'DATOS FB',
@@ -642,14 +642,15 @@ function registrarPago_(p) {
   for (var k = 0; k < itemsF.length; k++) {
     var x = itemsF[k], monto = Number(x.montoAPagar);
     var saldo = num_(actuales[x.fila].valores[COL.SALDO]);
-    if (!(isFinite(monto) && monto > 0)) return { ok: false, error: 'No se permiten pagos negativos ni en cero.' };
-    if (!(isFinite(saldo) && saldo > TOLERANCIA)) return { ok: false, error: 'La factura ' + actuales[x.fila].valores[COL.CCF] + ' no tiene saldo pendiente.' };
+    // 3.2.6: se permite monto 0 (CCF que quedó en cero, liquidada con una NC del mismo monto); negativos no.
+    if (!(isFinite(monto) && monto >= 0)) return { ok: false, error: 'No se permiten pagos negativos.' };
+    if (monto > 0 && !(isFinite(saldo) && saldo > TOLERANCIA)) return { ok: false, error: 'La factura ' + actuales[x.fila].valores[COL.CCF] + ' no tiene saldo pendiente.' };
     if (monto > saldo + TOLERANCIA) return { ok: false, error: 'El monto pagado no puede ser mayor al saldo pendiente (' + actuales[x.fila].valores[COL.CCF] + ').' };
     sumaF += monto;
   }
   var saldosN = itemsN.map(function (n) { var s = num_(actuales[n.fila].valores[COL.SALDO]); return isFinite(s) ? s : 0; });
   var totalNeto = round2_(sumaF + saldosN.reduce(function (s, v) { return s + v; }, 0));
-  if (totalNeto <= 0) return { ok: false, error: 'El total a pagar debe ser mayor que cero.' };
+  if (totalNeto < 0) return { ok: false, error: 'El total a pagar no puede ser negativo.' };   // 3.2.6: total 0 permitido
 
   var fechaPago = isoAHoja_(p.fechaPago);
   var comentarioPago = comentarioDelPago_(p.metodoPago, p.comentarios);
