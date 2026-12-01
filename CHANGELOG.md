@@ -1,6 +1,15 @@
 # FACTURAS FB — Changelog
 
-## 3.2.9 · Gestión de Pagos: N° de recibo obligatorio (actual) — 28/11/2026
+## 3.2.10 · Gestión de Pagos: se permiten pagos en $0.00 (actual) — 01/12/2026
+
+- Antes no dejaba guardar un pago con monto **0** ("no se permiten montos negativos ni en cero"). Ahora **solo se bloquean los negativos**.
+  - Sirve para la CCF que quedó en **$0.00** porque se liquidó con una NC del mismo monto: se marca **PAGADA** con su N° de recibo y método, y queda lista para declarar.
+  - Si la CCF tiene saldo $0.00, el monto a pagar se llena solo con **0**. El campo no puede quedar vacío (avisa "escribe el monto a pagar, 0 si ya quedó en cero").
+  - El total del pago puede ser **$0.00**; no puede ser negativo.
+- **Apps Script 3.2.6**: la misma regla en el servidor (monto ≥ 0; el saldo pendiente solo se exige cuando el monto es mayor que 0; total ≥ 0).
+- Archivos: `js/pagos.js`, `apps-script/Code.gs` (3.2.6) y `sw.js` (`ffb-v3.2.10`).
+
+## 3.2.9 · Gestión de Pagos: N° de recibo obligatorio — 28/11/2026
 
 - Campo nuevo **N° de recibo** en *Datos del pago*, **obligatorio con cualquier método** (cheque, transferencia o efectivo).
   - Sin el N° de recibo no deja confirmar el pago ("Indica el N° de recibo."). También lo revisa el Apps Script.
