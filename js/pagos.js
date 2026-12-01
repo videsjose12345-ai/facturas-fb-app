@@ -63,7 +63,7 @@ export function montarPagos(raiz) {
     const s = parseSheetNumber(f.valores[COL.SALDO]);
     if (!Number.isFinite(s)) return '';
     if (esNotaCredito(f)) return String(s);
-    return s > 0 ? String(s) : '';
+    return s >= 0 ? String(s) : '';   // 3.2.10: saldo 0 (liquidada con NC) → monto 0
   };
   const seleccionadas = () => facturasProv().filter((f) => sel[f.fila] && sel[f.fila].ccf === f.valores[COL.CCF].trim());
   const totalSel = () => roundMoney(seleccionadas().reduce((s, f) => s + (Number(sel[f.fila].monto) || 0), 0));
@@ -101,7 +101,7 @@ export function montarPagos(raiz) {
               <td data-l="Saldo" class="der nw num"><b>${esc(x[COL.SALDO])}</b>${String(x[COL.ABONO]).trim() ? `<span class="sub-c sub-abono">Abono ${esc(x[COL.ABONO])}</span>` : ''}</td>
               <td data-l="Estado">${badgeEstado(e)}</td>
               <td data-l="Vencimiento" class="nw num">${esc(x[COL.VENCIMIENTO])}</td>
-              <td data-l="Monto a pagar" class="der">${m ? (nc ? `<b class="num" style="color:var(--violeta)">${esc(sel[f.fila].monto)}</b>` : `<input class="inp inp-monto num" type="number" step="0.01" min="0.01" inputmode="decimal" data-monto="${f.fila}" value="${esc(sel[f.fila].monto)}" aria-label="Monto a pagar de ${esc(x[COL.CCF])}">`) : '<span style="color:var(--apagado)">—</span>'}</td>
+              <td data-l="Monto a pagar" class="der">${m ? (nc ? `<b class="num" style="color:var(--violeta)">${esc(sel[f.fila].monto)}</b>` : `<input class="inp inp-monto num" type="number" step="0.01" min="0" inputmode="decimal" data-monto="${f.fila}" value="${esc(sel[f.fila].monto)}" aria-label="Monto a pagar de ${esc(x[COL.CCF])}">`) : '<span style="color:var(--apagado)">—</span>'}</td>
             </tr>`;
           }).join('')}</tbody></table></div>`}
       </section>
@@ -184,12 +184,13 @@ export function montarPagos(raiz) {
     if (!lista.some((f) => !esNotaCredito(f))) return alertaError('El pago debe incluir al menos una factura (no solo notas de crédito).');
     for (const f of lista) {
       if (esNotaCredito(f)) continue;
-      const m = Number(sel[f.fila].monto), s = parseSheetNumber(f.valores[COL.SALDO]);
-      if (!Number.isFinite(m) || m <= 0) return alertaError(`Factura ${f.valores[COL.CCF]}: no se permiten montos negativos ni en cero.`);
+      const mt = String(sel[f.fila].monto ?? '').trim(), m = Number(mt), s = parseSheetNumber(f.valores[COL.SALDO]);
+      if (mt === '') return alertaError(`Factura ${f.valores[COL.CCF]}: escribe el monto a pagar (0 si ya quedó en cero).`);
+      if (!Number.isFinite(m) || m < 0) return alertaError(`Factura ${f.valores[COL.CCF]}: no se permiten montos negativos.`);   // 3.2.10: el 0 sí se permite
       if (Number.isFinite(s) && m > s + 0.005) return alertaError(`Factura ${f.valores[COL.CCF]}: el monto pagado no puede ser mayor al saldo pendiente.`);
     }
     const total = totalSel();
-    if (total <= 0) return alertaError('El total a pagar debe ser mayor que cero.');
+    if (total < 0) return alertaError('El total a pagar no puede ser negativo.');   // 3.2.10: total 0 permitido
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d.fecha)) return alertaError('Ingresa la fecha de entrega.');
     if (d.metodo !== 'EFECTIVO' && !d.banco.trim()) return alertaError('Indica el banco.');
     if (d.metodo !== 'EFECTIVO' && !d.ref.trim()) return alertaError(d.metodo === 'CHEQUE' ? 'Indica el número de cheque.' : 'Indica el número de referencia.');
