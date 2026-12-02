@@ -69,9 +69,18 @@ a { color: var(--teal); }
 .lateral .pie-lat .ico-btn.lima { background: var(--lime); color: var(--navy); border-color: var(--lime); justify-content: center; }
 
 /* ── Barra superior del contenido ── */
-.contenido { margin-left: var(--lateral); min-height: 100vh; }
+.contenido { margin-left: var(--lateral); min-height: 100vh; transition: margin-left .22s ease; }
+/* 3.2.12: botón ☰ para ocultar o mostrar el menú (blanco, con 3 líneas, como Contabilidad ERP) */
+.ham { display: inline-grid; place-items: center; width: 42px; height: 42px; flex: none; border-radius: 12px; border: 1px solid var(--borde); background: #fff; cursor: pointer; box-shadow: 0 2px 6px rgb(4 53 68 / .08); padding: 0; }
+.ham:hover { border-color: var(--teal); box-shadow: 0 4px 12px rgb(4 53 68 / .14); }
+.ham span { display: block; width: 18px; height: 2px; border-radius: 2px; background: var(--navy); box-shadow: 0 -6px 0 var(--navy), 0 6px 0 var(--navy); }
+.lateral { transition: transform .22s ease; }
+body.menu-off .lateral { transform: translateX(-100%); }
+body.menu-off .contenido { margin-left: 0; }
+body.menu-off .barra .marca { display: flex; }
 .top { position: sticky; top: 0; z-index: 20; background: rgb(255 255 255 / .92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--linea); }
-.barra { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 56px; max-width: 1152px; margin: 0 auto; padding: 0 20px; }
+.barra { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 56px; margin: 0; padding: 0 clamp(16px, 2vw, 32px); }   /* 3.2.12: todo el ancho */
+.barra-i { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .barra .seccion { font: 600 16px Poppins, sans-serif; color: var(--navy); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .barra .marca { display: none; color: var(--navy); }
 .barra-d { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -91,6 +100,7 @@ a { color: var(--teal); }
 @media (max-width: 900px) {
   .lateral { display: none; }
   .contenido { margin-left: 0; }
+  .ham { display: none; }
   .barra { padding: 0 16px; }
   .barra .seccion, .fecha { display: none; }
   .barra .marca { display: flex; }
@@ -109,7 +119,7 @@ a { color: var(--teal); }
 @media (max-width: 420px) { .barra .marca small { display: none; } .vivo span { display: none; } }
 
 /* ── Contenedores ── */
-main { max-width: 1152px; margin: 0 auto; padding: 24px 20px 40px; }
+main { max-width: none; margin: 0; padding: 24px clamp(16px, 2vw, 32px) 40px; }   /* 3.2.12: pantalla completa (antes máx. 1152 px) */
 main.angosto { max-width: 800px; }
 .titulo { margin: 0; font-size: 22px; font-weight: 700; color: var(--navy); }
 .sub { margin: 4px 0 20px; font-size: 13px; color: var(--tenue); }
@@ -251,30 +261,23 @@ th button.ord:hover { color: var(--navy); }
 .sub-c { display: none; font-size: 11px; color: var(--apagado); font-weight: 400; }
 table.t th.c-sven { text-align: center; }   /* 3.2.8 */
 .nc-num { display: block; font-size: 11px; font-weight: 600; color: var(--violeta); }   /* 3.2.11: N° NC-#### bajo el monto de la nota de crédito */
-@media (max-width: 1599px) {
-  table.t th, table.t td { padding-left: 9px; padding-right: 9px; }
-  table.t .c-cod { display: none; }
-  table.t .sub-cod { display: block; }
-}
-@media (max-width: 1365px) {
-  table.t .c-cred { display: none; }
-  table.t .sub-cred { display: block; }
-  table.t .trunc { max-width: 170px; }
-}
-@media (max-width: 1239px) {
-  table.t .c-emi, table.t .c-monto, table.t .c-sven { display: none; }
-  table.t .sub-emi, table.t .sub-sven { display: block; }
-  table.t th, table.t td { padding-left: 7px; padding-right: 7px; }
-  table.t .trunc { max-width: 140px; }
-}
-@media (max-width: 1023px) {
-  table.t .c-total, table.t .c-abono, table.t .c-ncr { display: none; }
-  table.t .sub-total, table.t .sub-abono, table.t .sub-ncr { display: block; }
-}
-@media (min-width: 761px) and (max-width: 959px) {
-  table.t th, table.t td { padding-left: 5px; padding-right: 5px; }
-  table.t .trunc { max-width: 110px; }
-}
+/* 3.2.12: las tablas se compactan según el espacio que de verdad tienen (con o sin menú, cualquier pantalla): js/app.js prueba
+   f1 → f5 hasta que la tabla cabe sin barra horizontal. f1: Código bajo Proveedor · f2: Crédito bajo Vencimiento ·
+   f3: Emisión bajo CCF, Semana bajo Vencimiento, Monto en 👁 · f4: Total, Abono y Nota de crédito bajo Saldo · f5: más apretada. */
+table.t.f1 th, table.t.f1 td { padding-left: 9px; padding-right: 9px; }
+table.t.f1 .c-cod { display: none; }
+table.t.f1 .sub-cod { display: block; }
+table.t.f2 .c-cred { display: none; }
+table.t.f2 .sub-cred { display: block; }
+table.t.f2 .trunc { max-width: 170px; }
+table.t.f3 .c-emi, table.t.f3 .c-monto, table.t.f3 .c-sven { display: none; }
+table.t.f3 .sub-emi, table.t.f3 .sub-sven { display: block; }
+table.t.f3 th, table.t.f3 td { padding-left: 7px; padding-right: 7px; }
+table.t.f3 .trunc { max-width: 140px; }
+table.t.f4 .c-total, table.t.f4 .c-abono, table.t.f4 .c-ncr { display: none; }
+table.t.f4 .sub-total, table.t.f4 .sub-abono, table.t.f4 .sub-ncr { display: block; }
+table.t.f5 th, table.t.f5 td { padding-left: 5px; padding-right: 5px; }
+table.t.f5 .trunc { max-width: 110px; }
 @media (max-width: 760px) {
   table.t.cards thead { display: none; }
   table.t.cards, table.t.cards tbody, table.t.cards tr, table.t.cards td { display: block; width: 100%; }
@@ -352,7 +355,7 @@ table.t th.c-sven { text-align: center; }   /* 3.2.8 */
 /* ═══ Registro acoplado a la pantalla (sin bajar) y responsive ═══ */
 #v-registro .kpis { margin-bottom: 16px; }
 #v-registro .reg-form, #v-registro .reg-nc, #v-registro .reg-hoy { margin-top: 16px; }
-@media (min-width: 1600px) { main { max-width: 1400px; } .barra { max-width: 1400px; } }
+/* 3.2.12: en pantallas grandes también usa todo el ancho (antes máx. 1400 px) */
 @media (min-width: 1100px) {
   #v-registro { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 12px 14px; align-content: start; padding-top: 16px; }
   #v-registro > * { grid-column: 1 / -1; margin: 0 !important; }
