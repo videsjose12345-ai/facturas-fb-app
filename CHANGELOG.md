@@ -1,6 +1,17 @@
 # FACTURAS FB — Changelog
 
-## 3.2.11 · Historial: columna Nota de crédito (actual) — 02/12/2026
+## 3.2.12 · Pantalla completa, botón ☰ para ocultar el menú y tablas que se ajustan solas (actual) — 02/12/2026
+
+- **Pantalla completa**: el contenido usa todo el ancho de la pantalla (antes llegaba a 1152 px, y a 1400 px en pantallas grandes, con espacio vacío a los lados).
+- **Botón ☰** (blanco, con 3 líneas, como en Contabilidad ERP) arriba a la izquierda: **oculta o muestra el menú lateral**.
+  - Con el menú oculto, el logo y el nombre FACTURAS FB pasan a la barra de arriba y las tablas ganan ese espacio.
+  - Se recuerda en ese equipo. En celular no sale: ahí se usa la barra de abajo, como antes.
+- **Tablas que se ajustan a cualquier pantalla** (Historial y Gestión de Pagos): ya no dependen del ancho de la ventana, sino del espacio que de verdad tiene la tabla (con o sin menú, con zoom, en pantallas chicas o grandes).
+  - Se compactan solo lo necesario para que quepan sin barra horizontal: primero Código pasa bajo Proveedor, luego Crédito bajo Vencimiento, después Emisión bajo CCF y Semana bajo Vencimiento (Monto en 👁), luego Total, Abono y Nota de crédito bajo Saldo.
+  - Con espacio de sobra se ven todas las columnas. En celular siguen como tarjetas.
+- Archivos: `js/app.js`, `css/app.css` y `sw.js` (`ffb-v3.2.12`).
+
+## 3.2.11 · Historial: columna Nota de crédito — 02/12/2026
 
 - Columna nueva **Nota de crédito** en Historial, a la par de Total:
   - el monto de **NOTA DE CRÉDITO ($)** de la hoja (columna J), si es distinto de 0;
