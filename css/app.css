@@ -250,6 +250,7 @@ th button.ord:hover { color: var(--navy); }
    (se ve en 👁); en pantallas angostas Total va bajo Saldo. En celular (≤760 px) vuelven las tarjetas con todos los datos. */
 .sub-c { display: none; font-size: 11px; color: var(--apagado); font-weight: 400; }
 table.t th.c-sven { text-align: center; }   /* 3.2.8 */
+.nc-num { display: block; font-size: 11px; font-weight: 600; color: var(--violeta); }   /* 3.2.11: N° NC-#### bajo el monto de la nota de crédito */
 @media (max-width: 1599px) {
   table.t th, table.t td { padding-left: 9px; padding-right: 9px; }
   table.t .c-cod { display: none; }
@@ -267,8 +268,8 @@ table.t th.c-sven { text-align: center; }   /* 3.2.8 */
   table.t .trunc { max-width: 140px; }
 }
 @media (max-width: 1023px) {
-  table.t .c-total, table.t .c-abono { display: none; }
-  table.t .sub-total, table.t .sub-abono { display: block; }
+  table.t .c-total, table.t .c-abono, table.t .c-ncr { display: none; }
+  table.t .sub-total, table.t .sub-abono, table.t .sub-ncr { display: block; }
 }
 @media (min-width: 761px) and (max-width: 959px) {
   table.t th, table.t td { padding-left: 5px; padding-right: 5px; }
@@ -282,7 +283,7 @@ table.t th.c-sven { text-align: center; }   /* 3.2.8 */
   table.t.cards td::before { content: attr(data-l); color: var(--tenue); font-size: 12px; text-align: left; flex-shrink: 0; }
   table.t.cards td[data-l=""]::before { content: none; }
   table.t.cards td.trunc { max-width: none; white-space: normal; overflow-wrap: anywhere; }
-  table.t.cards td.c-cod, table.t.cards td.c-cred, table.t.cards td.c-emi, table.t.cards td.c-monto, table.t.cards td.c-total, table.t.cards td.c-abono, table.t.cards td.c-sven { display: flex; }
+  table.t.cards td.c-cod, table.t.cards td.c-cred, table.t.cards td.c-emi, table.t.cards td.c-monto, table.t.cards td.c-total, table.t.cards td.c-abono, table.t.cards td.c-sven, table.t.cards td.c-ncr { display: flex; }
   table.t.cards .sub-c { display: none; }
 }
 
