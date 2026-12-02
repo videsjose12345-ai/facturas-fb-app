@@ -8,6 +8,19 @@ import {
 } from './util.js';
 
 const POR_PAGINA = 50;
+
+/** 3.2.11: números de NC que trae COMENTARIOS (NC-4807, NC 4807, NC4807) → ['NC-4807']. El marcador "[NC de …]" de las filas NC no cuenta. */
+function numerosNC(texto) {
+  const vistos = new Set();
+  for (const m of String(texto || '').matchAll(/\bNC\s*-?\s*(\d{1,10})\b/gi)) vistos.add(`NC-${m[1]}`);
+  return [...vistos];
+}
+/** 3.2.11: celda Nota de crédito: monto de la hoja (si es distinto de 0) y debajo los N° NC-#### de COMENTARIOS. */
+function celdaNC(x) {
+  const m = parseSheetNumber(x[COL.NOTA_CREDITO]), nums = numerosNC(x[COL.COMENTARIOS]);
+  const monto = Number.isFinite(m) && Math.abs(m) > 0.004 ? esc(x[COL.NOTA_CREDITO]) : '';
+  return { monto, nums, html: (monto || (nums.length ? '' : '<span class="tenue">—</span>')) + (nums.length ? `<span class="nc-num">${esc(nums.join(', '))}</span>` : '') };
+}
 const COLUMNAS = [
   { e: 'Proveedor', col: COL.NOMBRE_COMERCIAL, tipo: 'texto' },
   { e: 'Código', col: COL.COD_PROV, tipo: 'texto', cls: 'c-cod' },
@@ -15,6 +28,7 @@ const COLUMNAS = [
   { e: 'Fecha emisión', col: COL.FECHA_EMISION, tipo: 'fecha', cls: 'c-emi' },
   { e: 'Monto', col: COL.MONTO, tipo: 'numero', cls: 'c-monto' },
   { e: 'Total', col: COL.TOTAL, tipo: 'numero', cls: 'c-total' },
+  { e: 'Nota de crédito', col: COL.NOTA_CREDITO, tipo: 'numero', cls: 'c-ncr' },   // 3.2.11: NOTA DE CRÉDITO ($) de la hoja + N° NC-#### de COMENTARIOS
   { e: 'Saldo', col: COL.SALDO, tipo: 'numero' },
   { e: 'Crédito', col: COL.CREDITO, tipo: 'numero', cls: 'c-cred' },
   { e: 'Vencimiento', col: COL.VENCIMIENTO, tipo: 'fecha' },
@@ -102,7 +116,7 @@ export function montarHistorial(raiz) {
     cont.innerHTML = `<div class="tabla-w"><table class="t cards">
       <thead><tr><th>Tipo</th>${COLUMNAS.map((c, i) => `<th class="${[c.tipo === 'numero' ? 'der' : '', c.cls || ''].join(' ').trim()}"><button class="ord" type="button" data-ord="${i}" title="Ordenar por ${c.e}">${c.e}${orden?.col === c.col ? (orden.dir === 1 ? ' ▲' : ' ▼') : ''}</button></th>`).join('')}<th>Acciones</th></tr></thead>
       <tbody>${vis.map((f) => {
-        const x = f.valores, nc = esNotaCredito(f), rel = nc ? ccfRelacionadoDe(x[COL.COMENTARIOS]) : null;
+        const x = f.valores, nc = esNotaCredito(f), rel = nc ? ccfRelacionadoDe(x[COL.COMENTARIOS]) : null, ncr = celdaNC(x);
         return `<tr>
           <td data-l="Tipo"><span class="tipo ${nc ? 'nc' : 'ccf'}">${nc ? 'NC' : 'CCF'}</span></td>
           <td data-l="Proveedor" class="trunc" title="${esc(x[COL.NOMBRE_COMERCIAL])}">${esc(x[COL.NOMBRE_COMERCIAL] || x[COL.RAZON_SOCIAL])}<span class="sub-c sub-cod">${esc(x[COL.COD_PROV])}</span></td>
@@ -111,7 +125,8 @@ export function montarHistorial(raiz) {
           <td data-l="Fecha emisión" class="nw num c-emi">${esc(x[COL.FECHA_EMISION])}</td>
           <td data-l="Monto" class="der nw num c-monto">${esc(x[COL.MONTO])}</td>
           <td data-l="Total" class="der nw num c-total">${esc(x[COL.TOTAL])}</td>
-          <td data-l="Saldo" class="der nw num">${esc(x[COL.SALDO])}<span class="sub-c sub-total">Total ${esc(x[COL.TOTAL])}</span></td>
+          <td data-l="Nota de crédito" class="der nw num c-ncr">${ncr.html}</td>
+          <td data-l="Saldo" class="der nw num">${esc(x[COL.SALDO])}<span class="sub-c sub-total">Total ${esc(x[COL.TOTAL])}</span>${ncr.monto || ncr.nums.length ? `<span class="sub-c sub-ncr">NC ${[ncr.monto, ncr.nums.join(', ')].filter(Boolean).join(' · ')}</span>` : ''}</td>
           <td data-l="Crédito" class="der nw num c-cred">${esc(x[COL.CREDITO])}</td>
           <td data-l="Vencimiento" class="nw num">${esc(x[COL.VENCIMIENTO])}${String(x[COL.SEMANA_VENCE]).trim() ? `<span class="sub-c sub-sven">Semana ${esc(x[COL.SEMANA_VENCE])}</span>` : ''}${String(x[COL.CREDITO]).trim() ? `<span class="sub-c sub-cred">${esc(x[COL.CREDITO])} días</span>` : ''}</td>
           <td data-l="Semana venc." class="nw num c-sven" style="text-align:center">${esc(x[COL.SEMANA_VENCE]) || '<span class="tenue">—</span>'}</td>
