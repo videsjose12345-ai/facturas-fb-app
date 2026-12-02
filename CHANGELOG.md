@@ -1,6 +1,16 @@
 # FACTURAS FB — Changelog
 
-## 3.2.10 · Gestión de Pagos: se permiten pagos en $0.00 (actual) — 01/12/2026
+## 3.2.11 · Historial: columna Nota de crédito (actual) — 02/12/2026
+
+- Columna nueva **Nota de crédito** en Historial, a la par de Total:
+  - el monto de **NOTA DE CRÉDITO ($)** de la hoja (columna J), si es distinto de 0;
+  - debajo, en morado, el **N° de NC** que traiga **COMENTARIOS** (NC-4807, "NC 4807" o "NC4807" salen como NC-4807; si son varias, separadas por coma).
+  - Si no hay monto ni número, sale "—". Se ordena con clic en el título, como las demás.
+- En pantallas medianas pasa debajo del Saldo ("NC $372.72 · NC-4807"); en celular sale como un dato más de la tarjeta.
+- Solo lectura: la app no escribe nada nuevo en la hoja. Sin cambios en el Apps Script.
+- Archivos: `js/historial.js`, `css/app.css` y `sw.js` (`ffb-v3.2.11`).
+
+## 3.2.10 · Gestión de Pagos: se permiten pagos en $0.00 — 01/12/2026
 
 - Antes no dejaba guardar un pago con monto **0** ("no se permiten montos negativos ni en cero"). Ahora **solo se bloquean los negativos**.
   - Sirve para la CCF que quedó en **$0.00** porque se liquidó con una NC del mismo monto: se marca **PAGADA** con su N° de recibo y método, y queda lista para declarar.
