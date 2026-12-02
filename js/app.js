@@ -74,6 +74,28 @@ function pantallaAcceso(msg = '') {
 
 // ── Aplicación ──
 let iniciada = false;
+/* 3.2.12: cada tabla se compacta solo lo necesario para caber sin barra horizontal, según el espacio que tiene de verdad
+   (ventana, con o sin menú, zoom). Prueba f1 → f5; en celular (≤ 760 px) se ven como tarjetas. */
+const NIVELES = ['f1', 'f2', 'f3', 'f4', 'f5'];
+function ajustarTablas() {
+  if (window.innerWidth <= 760) { $$('table.t').forEach((t) => t.classList.remove(...NIVELES)); return; }
+  $$('.tabla-w > table.t').forEach((t) => {
+    const w = t.parentElement;
+    if (!w.offsetParent) return;   // pestaña oculta: se ajusta al verse
+    t.classList.remove(...NIVELES);
+    for (let i = 0; i <= NIVELES.length && t.scrollWidth > w.clientWidth + 1; i++) if (i < NIVELES.length) t.classList.add(NIVELES[i]);
+  });
+}
+function vigilarTablas() {
+  let pend = false;
+  const pedir = () => { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; ajustarTablas(); }); };
+  new MutationObserver((ms) => { if (ms.some((m) => [...m.addedNodes].some((n) => n.nodeType === 1 && (n.matches?.('table.t, .tabla-w') || n.querySelector?.('table.t'))))) pedir(); })
+    .observe(app, { childList: true, subtree: true });
+  window.addEventListener('resize', pedir);
+  window.addEventListener('hashchange', () => setTimeout(pedir, 30));
+  pedir();
+}
+
 function iniciar() {
   iniciada = true;
   const fecha = new Date().toLocaleDateString('es-SV', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
@@ -89,8 +111,11 @@ function iniciar() {
     </aside>
     <div class="contenido">
       <header class="top"><div class="barra">
-        <a class="marca" href="#registro">${marca}</a>
-        <span class="seccion" data-seccion></span>
+        <div class="barra-i">
+          <button class="ham" type="button" data-menu title="Ocultar o mostrar el menú" aria-label="Ocultar o mostrar el menú"><span></span></button>
+          <a class="marca" href="#registro">${marca}</a>
+          <span class="seccion" data-seccion></span>
+        </div>
         <div class="barra-d">
           <span class="fecha">${esc(fecha)}</span>
           <span class="vivo carga" data-vivo title="Se actualiza sola desde Google Sheets"><i></i><span>En vivo</span></span>
@@ -102,6 +127,15 @@ function iniciar() {
     </div>
     <nav class="nav-movil" aria-label="Secciones">${VISTAS.map((v) => `<a href="#${v.id}" data-ir="${v.id}"><span aria-hidden="true">${v.ic}</span>${v.corto}</a>`).join('')}</nav>
     <div class="sin-red" data-sinred hidden>Sin conexión · se reintentará sola</div>`;
+
+  // 3.2.12: ☰ oculta o muestra el menú lateral (se recuerda en este equipo)
+  try { if (localStorage.getItem('ffb:menu') === 'off') document.body.classList.add('menu-off'); } catch { /* nada */ }
+  $('[data-menu]').onclick = () => {
+    const off = document.body.classList.toggle('menu-off');
+    try { localStorage.setItem('ffb:menu', off ? 'off' : 'on'); } catch { /* nada */ }
+    setTimeout(ajustarTablas, 240);
+  };
+  vigilarTablas();
 
   $$('[data-instalar]').forEach((b) => { b.onclick = instalar; });
   $$('[data-salir]').forEach((b) => { b.onclick = () => { borrarClave(); location.hash = ''; location.reload(); }; });
