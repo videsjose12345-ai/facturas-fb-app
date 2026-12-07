@@ -477,4 +477,4 @@ table.t.f5 .trunc { max-width: 110px; }
 .cg-mini { padding: 2px 9px !important; font-size: 12px !important; min-height: 0 !important; }
 .cg-lista { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 5px; }
 .cg-lista li { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
-.cg-hist { display: block; font-size: 10px; color: var(--apagado); font-family: ui-monospace, Consolas, monospace; }
+.cg-hist { display: block; font-size: 10px; line-height: 1.3; color: var(--apagado); font-family: ui-monospace, Consolas, monospace; white-space: normal; word-break: break-all; overflow-wrap: anywhere; min-width: 0; }   /* 3.3.1: código completo, ajustado bajo el CCF */
