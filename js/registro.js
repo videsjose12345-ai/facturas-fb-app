@@ -75,7 +75,7 @@ export function montarRegistro(raiz) {
     if (e.ctrlKey || e.metaKey) { fCcf.requestSubmit(); return; }
     const enDet = det.contains(t);
     const foc = [...fCcf.querySelectorAll('input:not([disabled]), button[type="submit"]:not([disabled])')]
-      .filter((x) => x.offsetParent !== null && (x === t || !det.contains(x)));
+      .filter((x) => x.offsetParent !== null && (x === t || !det.contains(x)) && (x === t || !x.hasAttribute('data-saltar')));   // 3.3.0: el código de generación se llena solo
     const sig = enDet ? foc.find((x) => x.matches('button[type="submit"]')) : foc[foc.indexOf(t) + 1];
     sig?.focus();
   });

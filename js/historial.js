@@ -76,7 +76,7 @@ export function montarHistorial(raiz) {
     const est = v('h-estado'), tipo = v('h-tipo');
     let r = S.facturas.filter((f) => {
       const x = f.valores;
-      if (q && !normalizeSearchText(`${x[COL.COD_PROV]} ${x[COL.RAZON_SOCIAL]} ${x[COL.NOMBRE_COMERCIAL]} ${x[COL.CCF]}`).includes(q)) return false;
+      if (q && !normalizeSearchText(`${x[COL.COD_PROV]} ${x[COL.RAZON_SOCIAL]} ${x[COL.NOMBRE_COMERCIAL]} ${x[COL.CCF]} ${x[COL.CODIGO_GEN] || ''}`).includes(q)) return false;
       if (prov && !normalizeSearchText(`${x[COL.RAZON_SOCIAL]} ${x[COL.NOMBRE_COMERCIAL]}`).includes(prov)) return false;
       if (cod && !normalizeSearchText(x[COL.COD_PROV]).includes(cod)) return false;
       if (ccf && !normalizeSearchText(x[COL.CCF]).includes(ccf)) return false;
@@ -121,7 +121,7 @@ export function montarHistorial(raiz) {
           <td data-l="Tipo"><span class="tipo ${nc ? 'nc' : 'ccf'}">${nc ? 'NC' : 'CCF'}</span></td>
           <td data-l="Proveedor" class="trunc" title="${esc(x[COL.NOMBRE_COMERCIAL])}">${esc(x[COL.NOMBRE_COMERCIAL] || x[COL.RAZON_SOCIAL])}<span class="sub-c sub-cod">${esc(x[COL.COD_PROV])}</span></td>
           <td data-l="Código" class="nw tenue c-cod">${esc(x[COL.COD_PROV])}</td>
-          <td data-l="CCF" class="nw">${esc(x[COL.CCF])}${rel ? `<span class="rel">→ CCF ${esc(rel)}</span>` : ''}<span class="sub-c sub-emi">${esc(x[COL.FECHA_EMISION])}</span></td>
+          <td data-l="CCF" class="nw">${esc(x[COL.CCF])}${rel ? `<span class="rel">→ CCF ${esc(rel)}</span>` : ''}${x[COL.CODIGO_GEN]?.trim() ? `<span class="cg-hist" title="Código de generación: ${esc(x[COL.CODIGO_GEN].trim())}">CG ${esc(x[COL.CODIGO_GEN].trim().slice(0, 8))}…</span>` : ''}<span class="sub-c sub-emi">${esc(x[COL.FECHA_EMISION])}</span></td>
           <td data-l="Fecha emisión" class="nw num c-emi">${esc(x[COL.FECHA_EMISION])}</td>
           <td data-l="Monto" class="der nw num c-monto">${esc(x[COL.MONTO])}</td>
           <td data-l="Total" class="der nw num c-total">${esc(x[COL.TOTAL])}</td>
@@ -205,6 +205,7 @@ function editarFactura(f) {
   g('numeroCheque').value = x[COL.CHEQUE].trim();
   g('fechaEntregaCheque').value = sheetDateToIso(x[COL.FECHA_ENTREGA]);
   g('banco').value = x[COL.BANCO].trim();
+  form.cargarCodigo(f.fila, (x[COL.CODIGO_GEN] || '').trim());   // 3.3.0
   if (!S.proveedores.length) form.combo.setDisabled(true);
 
   raiz.addEventListener('submit', async (e) => {
