@@ -1,6 +1,13 @@
 # FACTURAS FB — Changelog
 
-## 3.3.0 · Registro: código de generación desde Facturas DTE (correo) (actual) — 07/12/2026
+## 3.3.1 · Registro: el monto del DTE se pone solo · Historial: código completo (actual) — 07/12/2026
+
+- **Registro**: cuando encuentra el CCF en el correo, el **monto del DTE se pone solo en Monto ($)** (ya no hay botón "Usar monto"); se puede corregir. El aviso dice "Monto $130.78 tomado del DTE · revíselo", o "Monto cambiado de $X a $Y" si ya había escrito otro. "Usar fecha" sigue como botón.
+  - En **Editar factura** el monto no se cambia solo: ahí sigue el botón "Usar monto".
+- **Historial**: debajo del CCF se ve el **código de generación completo** (antes "CG 59F515FC…"), en letra pequeña y ajustado al ancho de la columna.
+- Archivos: `js/factura-form.js`, `js/historial.js`, `css/app.css` y `sw.js` (`ffb-v3.3.1`). Sin cambios en el Apps Script.
+
+## 3.3.0 · Registro: código de generación desde Facturas DTE (correo) — 07/12/2026
 
 - Campo nuevo **Código de generación** en Registro (y en Editar factura), debajo del CCF. En **CCF** se siguen escribiendo los dígitos del número de control, como siempre.
 - **Se llena solo**: al elegir el proveedor y escribir el CCF, la app busca en **Facturas DTE** (los CCF que llegaron al correo) el DTE de ese proveedor cuyo número de control termina en esos dígitos, a través de Contabilidad ERP en la laptop (`DTE_URL` en `js/config.js`, solo lectura).
