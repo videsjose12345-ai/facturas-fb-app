@@ -462,3 +462,19 @@ table.t.f5 .trunc { max-width: 110px; }
 .nc-prev { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 10px 12px; border-radius: 8px; background: var(--lime-soft); border: 1px solid #e0ebb0; font-size: 13px; color: var(--texto2); }
 .nc-prev b { color: var(--navy); }
 .nc-prev .neg, .nc-prev b.neg { color: var(--rojo); }
+
+/* 3.3.0 · Código de generación (Facturas DTE) */
+.cg-fila { display: flex; gap: 8px; align-items: center; }
+.cg-fila .inp { flex: 1; min-width: 0; font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+.cg-fila .cg-buscar { white-space: nowrap; padding: 8px 12px; }
+.cg-est { margin-top: 6px; font-size: 12.5px; line-height: 1.45; padding: 7px 10px; border-radius: 8px; border: 1px solid transparent; }
+.cg-est.cg-ok { background: rgba(22,163,74,.10); border-color: rgba(22,163,74,.35); color: #15803d; }
+.cg-est.cg-mal { background: rgba(220,38,38,.08); border-color: rgba(220,38,38,.35); }
+.cg-est.cg-aviso { background: rgba(249,115,22,.09); border-color: rgba(249,115,22,.35); }
+.cg-est.cg-gris { background: rgba(100,116,139,.08); color: var(--apagado); }
+.cg-est .cg-rojo { color: #dc2626; }
+.cg-est .cg-acc { display: inline-flex; gap: 6px; margin-left: 8px; flex-wrap: wrap; }
+.cg-mini { padding: 2px 9px !important; font-size: 12px !important; min-height: 0 !important; }
+.cg-lista { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 5px; }
+.cg-lista li { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.cg-hist { display: block; font-size: 10px; color: var(--apagado); font-family: ui-monospace, Consolas, monospace; }
