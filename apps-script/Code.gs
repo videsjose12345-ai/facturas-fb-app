@@ -13,6 +13,8 @@
  * Reglas (las mismas de la app original de Next.js):
  *  - DATOS FB: solo se escriben las 16 columnas escribibles
  *    (A–E, G–K, O, Q, R–T, AA) y, desde 3.2.5, AB (N° RECIBO, al pagar).
+ *    Desde 3.3.0, AC (CÓDIGO GENERACIÓN del DTE, opcional al registrar o editar una factura);
+ *    si la hoja aún no tiene la columna AC, se agrega al final con su encabezado.
  *    Las 11 columnas con ARRAYFORMULA
  *    (F, L, M, N, P, U, V, W, X, Y, Z) NUNCA se tocan.
  *  - No se elimina ninguna fila. Solo se agregan filas o se actualizan.
@@ -23,7 +25,7 @@
  *
  */
 
-var VERSION = '3.2.6';
+var VERSION = '3.3.0';
 
 var TAB = {
   datos: 'DATOS FB',
@@ -47,12 +49,13 @@ var COL = {
   COD_PROV: 0, RAZON_SOCIAL: 1, NOMBRE_COMERCIAL: 2, CREDITO: 3, FECHA_EMISION: 4,
   CCF: 6, MONTO: 7, ABONO: 8, NOTA_CREDITO: 9, DESCUENTO_PCT: 10, TOTAL: 12,
   SALDO: 13, FECHA_PROGRAMACION: 14, ESTADO: 16, COMENTARIOS: 17, CHEQUE: 18,
-  FECHA_ENTREGA: 19, VENCIMIENTO: 21, BANCO: 26, RECIBO: 27
+  FECHA_ENTREGA: 19, VENCIMIENTO: 21, BANCO: 26, RECIBO: 27, CODIGO_GEN: 28
 };
 
 /** 3.2.5: columnas que se leen de DATOS FB (A → AB). AB = N° RECIBO. */
-var NCOLS = 28;
+var NCOLS = 29;   // 3.3.0: A → AC (AC = CÓDIGO GENERACIÓN)
 var ENCAB_RECIBO = 'N° RECIBO';
+var ENCAB_CODIGO = 'CÓDIGO GENERACIÓN';
 
 var PAGOS_COLUMNS = [
   'ID PAGO', 'FECHA', 'PROVEEDOR', 'CODIGO PROVEEDOR', 'METODO DE PAGO', 'BANCO',
@@ -430,6 +433,59 @@ function construirRegistro_(d, proveedor) {
   };
 }
 
+// ───────────────────── 3.3.0 · Código de generación (columna AC) ─────────────────────
+
+/** "59f515fc-aca2-…" o sin guiones → "59F515FC-ACA2-9D90-E063-1632000A88A4". '' si viene vacío. */
+function codigoGen_(v) {
+  var t = String(v == null ? '' : v).trim().toUpperCase().replace(/\s+/g, '');
+  if (t === '') return '';
+  if (/^[0-9A-F]{32}$/.test(t)) t = t.substr(0, 8) + '-' + t.substr(8, 4) + '-' + t.substr(12, 4) + '-' + t.substr(16, 4) + '-' + t.substr(20);
+  if (!/^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$/.test(t)) throw errorDatos_('El código de generación no es válido (deben ser 36 caracteres, ej. 59F515FC-ACA2-9D90-E063-1632000A88A4).');
+  return t;
+}
+
+/**
+ * Columna AC "CÓDIGO GENERACIÓN". Si no existe y `crear`, se agrega al final de DATOS FB (no mueve ninguna columna)
+ * con el encabezado y el formato de AB1. Si AC1 tiene otro encabezado, no se guarda nada y se avisa.
+ * Devuelve true si la columna existe (o se creó).
+ */
+function prepararColCodigo_(h, crear) {
+  var maxC = h.getMaxColumns();
+  if (maxC < COL.CODIGO_GEN + 1) {
+    if (!crear) return false;
+    h.insertColumnsAfter(maxC, COL.CODIGO_GEN + 1 - maxC);
+  }
+  var cab = h.getRange(1, COL.CODIGO_GEN + 1);
+  var t = String(cab.getDisplayValue()).trim();
+  var plano = function (x) { return String(x).toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Z]/g, ''); };
+  if (t === '') {
+    if (!crear) return false;
+    h.getRange(1, COL.RECIBO + 1).copyTo(cab, { formatOnly: true });
+    cab.setValue(ENCAB_CODIGO);
+    return true;
+  }
+  if (plano(t) !== plano(ENCAB_CODIGO)) throw errorDatos_('La columna AC de DATOS FB tiene otro encabezado ("' + t + '"). No se guardó: revise la hoja.');
+  return true;
+}
+
+/** Fila donde ya está ese código (otra distinta de ignorarFila), o 0. */
+function filaDeCodigo_(h, codigo, ignorarFila) {
+  var ultima = h.getLastRow();
+  if (ultima < 2 || h.getMaxColumns() < COL.CODIGO_GEN + 1) return 0;
+  var v = h.getRange(2, COL.CODIGO_GEN + 1, ultima - 1, 1).getDisplayValues();
+  for (var i = 0; i < v.length; i++) if (i + 2 !== ignorarFila && String(v[i][0]).trim().toUpperCase() === codigo) return i + 2;
+  return 0;
+}
+
+/** Escribe (o borra) el código de la fila. Solo si la app lo mandó: las versiones anteriores de la app no lo tocan. */
+function guardarCodigo_(h, fila, d) {
+  if (!d || !Object.prototype.hasOwnProperty.call(d, 'codigoGeneracion')) return;
+  var c = codigoGen_(d.codigoGeneracion);
+  if (c === '' && !prepararColCodigo_(h, false)) return;   // sin código y sin columna: nada que hacer
+  prepararColCodigo_(h, true);
+  h.getRange(fila, COL.CODIGO_GEN + 1).setNumberFormat('@').setValue(c);
+}
+
 /** Anti-duplicados: COD_PROV + CCF (el CCF no es único entre proveedores). */
 function verificarDuplicado_(codProv, ccf, fechaHoja, monto, ignorarFila, facturas) {
   // Solo hacen falta código (A), fecha (E), CCF (G) y monto (H): se leen las columnas A–H, no las 27
@@ -470,10 +526,17 @@ function registrarFactura_(d) {
   if (dup === 'CCF_PROVEEDOR') return { ok: false, error: 'El CCF ' + String(d.ccf).trim() + ' ya está registrado para este proveedor (con otro monto o fecha). Verifica antes de guardar.' };
 
   var h = hoja_(TAB.datos);
+  var cod = codigoGen_(d.codigoGeneracion);   // 3.3.0
+  if (cod) {
+    var filaCod = filaDeCodigo_(h, cod, 0);
+    if (filaCod) return { ok: false, error: 'El código de generación ' + cod + ' ya está registrado en la fila ' + filaCod + ' de DATOS FB.' };
+    prepararColCodigo_(h, true);   // antes de insertar la fila: si hay que crear la columna AC, se crea una sola vez
+  }
   var ultima = fs.length ? fs[fs.length - 1].fila : 1;   // igual que ultimaFilaConDatos_ (COD_PROV o CCF con datos)
   h.insertRowAfter(ultima); // hereda el formato de la fila de arriba (desplegable de ESTATUS)
   var fila = ultima + 1;
   escribirFila_(h, fila, reg);
+  if (cod) h.getRange(fila, COL.CODIGO_GEN + 1).setNumberFormat('@').setValue(cod);
   tPaso_('escribir');
   SpreadsheetApp.flush();
   tPaso_('recalculo');
@@ -498,7 +561,14 @@ function editarFactura_(fila, d) {
   if (dup === 'FACTURA_COMPLETA') return { ok: false, error: 'Esta factura ya fue registrada anteriormente en otra fila.' };
   if (dup === 'CCF_PROVEEDOR') return { ok: false, error: 'El CCF ' + String(d.ccf).trim() + ' ya existe para este proveedor en otra fila. Verifica antes de guardar.' };
 
-  escribirFila_(hoja_(TAB.datos), fila, reg);
+  var h = hoja_(TAB.datos);
+  var cod = codigoGen_(d.codigoGeneracion);   // 3.3.0
+  if (cod) {
+    var filaCod = filaDeCodigo_(h, cod, fila);
+    if (filaCod) return { ok: false, error: 'El código de generación ' + cod + ' ya está registrado en otra fila (' + filaCod + ') de DATOS FB.' };
+  }
+  escribirFila_(h, fila, reg);
+  guardarCodigo_(h, fila, d);
   SpreadsheetApp.flush();
   return { ok: true, factura: leerFila_(fila) };
 }
