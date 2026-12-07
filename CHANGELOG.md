@@ -1,6 +1,22 @@
 # FACTURAS FB — Changelog
 
-## 3.2.12 · Pantalla completa, botón ☰ para ocultar el menú y tablas que se ajustan solas (actual) — 02/12/2026
+## 3.3.0 · Registro: código de generación desde Facturas DTE (correo) (actual) — 07/12/2026
+
+- Campo nuevo **Código de generación** en Registro (y en Editar factura), debajo del CCF. En **CCF** se siguen escribiendo los dígitos del número de control, como siempre.
+- **Se llena solo**: al elegir el proveedor y escribir el CCF, la app busca en **Facturas DTE** (los CCF que llegaron al correo) el DTE de ese proveedor cuyo número de control termina en esos dígitos, a través de Contabilidad ERP en la laptop (`DTE_URL` en `js/config.js`, solo lectura).
+  - Si lo encuentra: "✓ Encontrado en el correo: DTE-03-…34138 · 26/08/2026 · $130.78", con botones **Usar fecha** y **Usar monto** cuando son distintos a lo escrito.
+  - Si hay varios del mismo proveedor, o solo de otro proveedor con ese número, los lista para elegir con **Usar**.
+  - Si no está: "No está en el correo (aún no llega o es impreso)". Sin la laptop (otro equipo o XAMPP apagado): "Sin conexión con Facturas DTE". En los dos casos se puede pegar el código a mano (con o sin guiones; queda en mayúsculas).
+  - **↻ Buscar** repite la búsqueda. Lo que se escribe o pega a mano no se reemplaza.
+  - Avisa si el DTE fue **anulado por el proveedor** o si el código **ya está en otra fila** (y no deja guardar).
+  - Enter desde CCF salta el código y va a Monto.
+- En la hoja se guarda en la columna nueva **AC "CÓDIGO GENERACIÓN"**, al final de DATOS FB: no se mueve ninguna columna. La primera vez que se guarde un código, el Apps Script la agrega con su encabezado.
+- **Historial**: debajo del CCF sale "CG 59F515FC…" (el código completo al pasar el mouse), el buscador encuentra por código, y el detalle (👁) muestra la columna.
+- Editar una factura sin código lo busca una vez en el correo.
+- **Apps Script 3.3.0**: lee A → AC; valida el código (36 caracteres), no deja repetirlo en otra fila, agrega la columna AC si no existe y no guarda si AC1 tiene otro encabezado. Las versiones anteriores de la app no tocan la columna.
+- Archivos: nuevo `js/dte.js`; `js/factura-form.js`, `js/registro.js`, `js/historial.js`, `js/util.js`, `js/config.js`, `css/app.css`, `sw.js` (`ffb-v3.3.0`) y `apps-script/Code.gs`.
+
+## 3.2.12 · Pantalla completa, botón ☰ para ocultar el menú y tablas que se ajustan solas — 02/12/2026
 
 - **Pantalla completa**: el contenido usa todo el ancho de la pantalla (antes llegaba a 1152 px, y a 1400 px en pantallas grandes, con espacio vacío a los lados).
 - **Botón ☰** (blanco, con 3 líneas, como en Contabilidad ERP) arriba a la izquierda: **oculta o muestra el menú lateral**.
