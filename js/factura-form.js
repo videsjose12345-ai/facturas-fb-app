@@ -168,7 +168,7 @@ export function montarFactura(raiz, p, { alEnfocarProveedor } = {}) {
     const f = g('fechaEmision').value, m = Number(g('monto').value);
     const extra = [];
     if (d.fecha && f !== d.fecha && !g('fechaEmision').disabled) extra.push(btnUsar('fecha', d.fecha, `Usar fecha ${isoAFecha(d.fecha)}`));
-    if (d.total > 0 && !(Math.abs(m - d.total) < 0.005)) extra.push(btnUsar('monto', d.total, `Usar monto ${dinero(d.total)}`));
+    if (d.total > 0 && !(Math.abs(m - d.total) < 0.005) && g('ccf').disabled) extra.push(btnUsar('monto', d.total, `Usar monto ${dinero(d.total)}`));   // en Editar no se cambia solo
     return `<b>${esc(ctlCorto(d.control))}</b> · ${esc(isoAFecha(d.fecha))} · ${dinero(d.total)}${d.mismo ? '' : ` · <i>${esc(d.prov)}</i>`}`
       + (d.anulado ? ' · <b class="cg-rojo">⚠ anulado por el proveedor</b>' : '')
       + (dup ? `<br><b class="cg-rojo">⚠ Este código ya está en la fila ${dup.fila} (CCF ${esc(dup.valores[COL.CCF])})</b>` : '')
@@ -177,7 +177,14 @@ export function montarFactura(raiz, p, { alEnfocarProveedor } = {}) {
   let docs = [];
   function poner(d) {
     g('codigo').value = d.codigo; g('codigo').dataset.auto = '1';
-    pintarCg(`✓ Encontrado en el correo: ${detalle(d)}`, filaConCodigo(d.codigo) || d.anulado ? 'cg-mal' : 'cg-ok');
+    // 3.3.1: en Registro el monto del DTE se pone solo en Monto ($); se puede corregir
+    let nota = '';
+    const antes = Number(g('monto').value);
+    if (!g('ccf').disabled && d.total > 0 && !(Math.abs(antes - d.total) < 0.005)) {
+      g('monto').value = d.total; g('monto').dispatchEvent(new Event('input', { bubbles: true }));
+      nota = antes > 0 ? `<br>Monto cambiado de ${dinero(antes)} a ${dinero(d.total)} (el del DTE) · revíselo` : `<br>Monto ${dinero(d.total)} tomado del DTE · revíselo`;
+    }
+    pintarCg(`✓ Encontrado en el correo: ${detalle(d)}${nota}`, filaConCodigo(d.codigo) || d.anulado ? 'cg-mal' : 'cg-ok');
   }
   async function buscar({ forzar = false } = {}) {
     const prov = combo.get(), ccf = g('ccf').value.trim();
