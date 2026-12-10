@@ -91,16 +91,17 @@ export function segundos(r) { return r && r._ms ? ` · ${(r._ms / 1000).toFixed(
  * Llama al Apps Script. Se envía como text/plain para que el navegador no
  * haga la consulta previa de CORS (Apps Script no la admite).
  */
-/* 3.4.0 · Las lecturas ('todo' y 'ping') esperan como máximo 25 s y se reintentan solas 2 veces (a los 2 y 5 s)
-   si se corta la conexión o Google no responde bien. Los guardados NO se reintentan (podrían quedar dobles). */
+/* 3.4.0 · Las lecturas ('todo' y 'ping') se reintentan solas 2 veces (a los 2 y 5 s) si se corta la conexión o Google
+   no responde bien. Google suele contestar en ~1.5 s, pero a veces una respuesta se queda colgada: por eso se corta a
+   los 12 s (30 s la primera lectura completa, que trae toda la hoja). Los guardados NO se reintentan (podrían quedar dobles). */
 const LECTURAS = new Set(['todo', 'ping']);
-const LIMITE_MS = 25000;
+const LIMITE_MS = 12000, LIMITE_COMPLETA_MS = 30000;
 const ESPERAS_MS = [2000, 5000];
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function intento(url, accion, datos, clave) {
   const ctl = LECTURAS.has(accion) ? new AbortController() : null;
-  const tmr = ctl ? setTimeout(() => ctl.abort(), LIMITE_MS) : null;
+  const tmr = ctl ? setTimeout(() => ctl.abort(), accion === 'todo' && !datos.copia ? LIMITE_COMPLETA_MS : LIMITE_MS) : null;
   let res;
   const t0 = performance.now();
   try {
