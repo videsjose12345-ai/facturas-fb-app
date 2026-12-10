@@ -1,6 +1,16 @@
 # FACTURAS FB — Changelog
 
-## 3.3.1 · Registro: el monto del DTE se pone solo · Historial: código completo (actual) — 07/12/2026
+## 3.4.0 · Copia en el equipo y solo llega lo que cambia (actual) — 10/12/2026
+
+- **Copia en el equipo**: la app guarda lo que ya está registrado (facturas, pagos y proveedores) y al abrir lo muestra al instante. Si la clave no está recordada, la copia dura solo mientras la pestaña esté abierta; al salir se borra.
+- **Solo lo que cambia**: al actualizarse, la app manda a Google la huella de su copia por bloques de 50 filas y Google devuelve solo los bloques que cambiaron (filas nuevas, editadas o que ya no están). Si nada cambió, la respuesta pesa unos 150 bytes (antes toda la hoja). Si la copia no cuadra con la hoja, se lee completa sola.
+- **Al instante**: se revisa cada 15 s (antes 30), lo más seguido que permite Google. Lo que se registra se ve en el momento en el equipo que lo guardó, se escribe en la hoja como siempre y aparece en los demás equipos en máximo 15 s; lo cambiado a mano en la hoja también.
+- **Reintento automático**: si una lectura se corta o Google no responde bien, se reintenta sola 2 veces (a los 2 y 5 s), con límite de 25 s cada vez. Los guardados no se reintentan solos (para no duplicar).
+- Si se pide actualizar mientras ya hay una lectura en curso (por ejemplo, justo al guardar), se vuelve a leer al terminar.
+- **Apps Script 3.4.0**: acción `todo` con `copia` (huellas por bloque, hash cyrb53 igual al de la app). Sin `copia` responde completo como antes.
+- Archivos: `js/api.js`, `js/app.js`, `js/config.js`, `sw.js` (ffb-v3.4.0), `apps-script/Code.gs` (3.4.0).
+
+## 3.3.1 · Registro: el monto del DTE se pone solo · Historial: código completo — 07/12/2026
 
 - **Registro**: cuando encuentra el CCF en el correo, el **monto del DTE se pone solo en Monto ($)** (ya no hay botón "Usar monto"); se puede corregir. El aviso dice "Monto $130.78 tomado del DTE · revíselo", o "Monto cambiado de $X a $Y" si ya había escrito otro. "Usar fecha" sigue como botón.
   - En **Editar factura** el monto no se cambia solo: ahí sigue el botón "Usar monto".
