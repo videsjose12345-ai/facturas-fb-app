@@ -25,7 +25,7 @@
  *
  */
 
-var VERSION = '3.3.0';
+var VERSION = '3.4.0';
 
 var TAB = {
   datos: 'DATOS FB',
@@ -92,7 +92,7 @@ function doPost(e) {
   try {
     switch (req.accion) {
       case 'ping': return json_({ ok: true, version: VERSION });
-      case 'todo': return json_(accionTodo_());
+      case 'todo': return json_(req.copia ? accionCambios_(req.copia) : accionTodo_());
       case 'registrarFactura': return json_(medir_(req.accion, function () { return conBloqueo_(function () { return registrarFactura_(req.datos); }); }));
       case 'editarFactura': return json_(medir_(req.accion, function () { return conBloqueo_(function () { return editarFactura_(req.fila, req.datos); }); }));
       case 'aplicarNota': return json_(medir_(req.accion, function () { return conBloqueo_(function () { return aplicarNota_(req.datos); }); }));
@@ -279,6 +279,60 @@ function accionTodo_() {
     proveedores: getProveedores_(),
     facturas: todasLasFacturas_(),
     pagos: todosLosPagos_(),
+    leido: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm:ss')
+  };
+}
+
+/* 3.4.0 · Solo lo que cambió. La app guarda en el equipo una copia de todo y manda, por bloques de BLOQUE filas,
+   una huella (hash) de lo que tiene. Aquí se lee la hoja, se calcula la misma huella y solo se devuelven los bloques
+   distintos (filas nuevas, editadas o que ya no están). La misma función hash está en js/api.js (deben ser iguales). */
+var BLOQUE = 50;
+
+function hash_(str) {   // cyrb53 (53 bits)
+  var h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (var i = 0, ch; i < str.length; i++) {
+    ch = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+}
+
+/** { "0": [filas 2–51], "1": [filas 52–101], … } */
+function bloques_(filas) {
+  var b = {};
+  for (var i = 0; i < filas.length; i++) {
+    var k = String(Math.floor((filas[i].fila - 2) / BLOQUE));
+    (b[k] = b[k] || []).push(filas[i]);
+  }
+  return b;
+}
+function huellaBloque_(filas) { return hash_(JSON.stringify(filas)); }
+
+/** Devuelve solo los bloques que difieren de la copia del equipo: { [k]: filas } (lista vacía = el bloque ya no tiene filas). */
+function difBloques_(filas, copia) {
+  var b = bloques_(filas), out = {}, n = 0, k;
+  copia = copia || {};
+  for (k in b) if (copia[k] !== huellaBloque_(b[k])) { out[k] = b[k]; n++; }
+  for (k in copia) if (!b[k]) { out[k] = []; n++; }
+  return { bloques: out, n: n };
+}
+
+function accionCambios_(copia) {
+  var prov = getProveedores_(), fac = todasLasFacturas_(), pag = todosLosPagos_();
+  var df = difBloques_(fac, copia.f), dg = difBloques_(pag, copia.g);
+  var hp = hash_(JSON.stringify(prov));
+  return {
+    ok: true,
+    version: VERSION,
+    cambios: true,
+    bloque: BLOQUE,
+    facturas: df.bloques,
+    pagos: dg.bloques,
+    proveedores: copia.p === hp ? null : prov,
+    totales: { facturas: fac.length, pagos: pag.length },
     leido: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm:ss')
   };
 }
