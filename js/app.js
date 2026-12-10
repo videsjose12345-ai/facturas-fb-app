@@ -1,5 +1,5 @@
 // Arranque: acceso con clave, navegación, actualización en vivo e instalación.
-import { S, alCambiar, borrarClave, claveGuardada, guardarClave, llamar, recargar, ErrorAcceso } from './api.js';
+import { S, alCambiar, borrarClave, cargarGuardados, claveGuardada, guardarClave, llamar, recargar, ErrorAcceso } from './api.js';
 import { montarRegistro } from './registro.js';
 import { montarHistorial } from './historial.js';
 import { montarPagos } from './pagos.js';
@@ -158,12 +158,16 @@ function iniciar() {
   alCambiar(() => {
     const el = $('[data-vivo]'); if (!el) return;
     el.classList.toggle('err', !!S.error);
-    el.classList.remove('carga');
-    el.title = S.error ? `No se pudo actualizar: ${S.error}` : `Actualizado ${S.leido?.toLocaleTimeString('es-SV') ?? ''} · cada ${REFRESCO_MS / 1000} s`;
+    el.classList.toggle('carga', S.guardados && !S.error);   // 3.4.0: datos guardados en el equipo, llegando los de la hoja
+    const hora = S.leido?.toLocaleTimeString('es-SV') ?? '';
+    el.title = S.error ? `No se pudo actualizar: ${S.error}${S.cargado ? ` · se muestran los datos de las ${hora}` : ''}`
+      : S.guardados ? `Datos guardados en este equipo (${S.leido?.toLocaleString('es-SV') ?? ''}) · actualizando desde Google Sheets…`
+      : `Actualizado ${hora} · cada ${REFRESCO_MS / 1000} s`;
     $('[data-sinred]').hidden = !S.error || navigator.onLine;
   });
 
   const refrescar = () => recargar().catch((e) => { if (e instanceof ErrorAcceso) { borrarClave(); pantallaAcceso(e.message); } });
+  cargarGuardados();   // 3.4.0: lo último guardado en el equipo aparece al instante; la hoja llega enseguida
   refrescar();
   setInterval(() => { if (document.visibilityState === 'visible' && !document.querySelector('.modal-fondo')) refrescar(); }, REFRESCO_MS);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refrescar(); });
